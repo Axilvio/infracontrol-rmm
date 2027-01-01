@@ -1,0 +1,80 @@
+name: Build and verify
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/Web/package-lock.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: bash scripts/verify-release.sh
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\scripts\verify-release.ps1
+      - run: python scripts/check-release-hygiene.py
+      - name: npm advisory audit (high-or-critical gate)
+        working-directory: src/Web
+        run: npm audit --audit-level=high
+      - name: NuGet advisory audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in src/Server/*/*.csproj src/Agent/*/*.csproj src/Relay/*/*.csproj tests/*/*.csproj; do
+            dotnet restore "$p" --locked-mode -p:WarningsAsErrors=NU1903%3BNU1904
+          done
+  disposable-compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/Web/package-lock.json
+      - name: Install browser test dependencies
+        working-directory: src/Web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Build temporary environment
+        run: |
+          bash scripts/init-env.sh
+          docker compose config --quiet
+          docker compose up -d --build
+      - name: Real API smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          . ./.env
+          set +a
+          SMOKE_DISPOSABLE_DB=yes SMOKE_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
+          SMOKE_AGENT_ENROLLMENT_TOKEN="$AGENT_ENROLLMENT_TOKEN" \
+          SMOKE_RELAY_ENROLLMENT_TOKEN="$RELAY_ENROLLMENT_TOKEN" \
+          python3 scripts/smoke-api.py
+          SMOKE_DISPOSABLE_DB=yes SMOKE_ADMIN_PASSWORD="$ADMIN_PASSWORD" SMOKE_WEB_URL=http://127.0.0.1:8080 npm --prefix src/Web run test:i18n
+          SMOKE_DISPOSABLE_DB=yes SMOKE_ADMIN_PASSWORD="$ADMIN_PASSWORD" python3 scripts/smoke-admin-race.py
+      - name: Remove disposable CI services
+        if: always()
+        run: docker compose down -v

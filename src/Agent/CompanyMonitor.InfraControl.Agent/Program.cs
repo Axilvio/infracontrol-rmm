@@ -1,0 +1,4 @@
+using CompanyMonitor.InfraControl.Agent.Collectors;
+using CompanyMonitor.InfraControl.Agent.Models;
+using CompanyMonitor.InfraControl.Agent.Services;
+var builder=Host.CreateApplicationBuilder(args);builder.Services.AddWindowsService(o=>o.ServiceName="CompanyMonitorInfraAgent");var settings=new AgentSettings();builder.Configuration.GetSection("Agent").Bind(settings);builder.Services.AddSingleton(settings);builder.Services.AddSingleton<IdentityStore>();builder.Services.AddSingleton<InventoryCollector>();builder.Services.AddSingleton<CommandExecutor>();builder.Services.AddHttpClient("server",c=>c.Timeout=TimeSpan.FromSeconds(60)).ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=false});builder.Services.AddHostedService<AgentWorker>();await builder.Build().RunAsync();

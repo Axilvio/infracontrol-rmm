@@ -1,0 +1,26 @@
+# Credentials, deployment output and local tooling
+.env
+.env.*
+!.env.example
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/*.tsbuildinfo
+artifacts/
+*.zip
+*.tar.gz
+*.tmp
+*.log
+*.dat
+*.pfx
+*.pem
+*.key
+**/appsettings.Local.json
+**/relay-state.json
+**/relay-known-hosts
+.vs/
+.idea/
+.vscode/
+.DS_Store
+__pycache__/

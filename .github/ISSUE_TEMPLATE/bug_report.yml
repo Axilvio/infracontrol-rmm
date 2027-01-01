@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a reproducible problem in an authorized test environment.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Project version and component
+      placeholder: 0.6.0-rc.1 / API, Web, Agent or Relay
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment (OS, browser, .NET, deployment type)
+      description: Do not include production inventory, hostnames, addresses, tokens or passwords.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce on an authorized lab or synthetic setup
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected vs actual behavior
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety
+      options:
+        - label: I removed credentials and private information, and this is not a vulnerability disclosure.
+          required: true

@@ -1,0 +1,102 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks: [infra]
+    environment:
+      POSTGRES_DB: company_monitor_infracontrol
+      POSTGRES_USER: company_monitor
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U company_monitor -d company_monitor_infracontrol"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Server/CompanyMonitor.InfraControl.Api/Dockerfile
+    restart: unless-stopped
+    networks: [infra]
+    environment:
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=company_monitor_infracontrol;Username=company_monitor;Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: "${JWT_KEY:?set JWT_KEY}"
+      Enrollment__AgentToken: "${AGENT_ENROLLMENT_TOKEN:?set AGENT_ENROLLMENT_TOKEN}"
+      Enrollment__RelayToken: "${RELAY_ENROLLMENT_TOKEN:?set RELAY_ENROLLMENT_TOKEN}"
+      Notifications__MasterKey: "${NOTIFICATION_MASTER_KEY:-}"
+      Notifications__PreviousMasterKey: "${NOTIFICATION_PREVIOUS_MASTER_KEY:-}"
+      Notifications__AllowPrivateWebhookTargets: "${ALLOW_PRIVATE_NOTIFICATION_TARGETS:-false}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?set ADMIN_PASSWORD}"
+      PACKAGE_STORAGE: /data/packages
+      Health__MinPackageFreeBytes: "${MIN_PACKAGE_FREE_BYTES:-536870912}"
+      Database__AutoMigrate: "${AUTO_MIGRATE:-true}"
+      Proxy__TrustClientIpHeaders: "true"
+      Proxy__TrustedProxyCidrs__0: "${TRUSTED_PROXY_CIDR:-172.31.240.1/32}"
+    volumes:
+      - package_storage:/data/packages
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5080:8080"
+
+  web:
+    build:
+      context: src/Web
+    restart: unless-stopped
+    networks: [infra]
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8080:80"
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks: [infra]
+    environment:
+      PGPASSWORD: "${POSTGRES_PASSWORD}"
+    volumes:
+      - server_backups:/backups
+      - package_storage:/packages:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - /bin/sh
+      - -lc
+      - |
+        set -o pipefail
+        umask 077
+        while true; do
+          stamp=$$(date -u +%Y%m%dT%H%M%SZ)
+          pg_dump -h postgres -U company_monitor -d company_monitor_infracontrol --no-owner --no-privileges | gzip -9 > /backups/infracontrol-$$stamp.sql.gz.tmp && \
+            gzip -t /backups/infracontrol-$$stamp.sql.gz.tmp && \
+            mv /backups/infracontrol-$$stamp.sql.gz.tmp /backups/infracontrol-$$stamp.sql.gz && \
+            sha256sum /backups/infracontrol-$$stamp.sql.gz > /backups/infracontrol-$$stamp.sql.gz.sha256
+          tar -czf /backups/infracontrol-packages-$$stamp.tar.gz.tmp -C /packages . && \
+            tar -tzf /backups/infracontrol-packages-$$stamp.tar.gz.tmp >/dev/null && \
+            mv /backups/infracontrol-packages-$$stamp.tar.gz.tmp /backups/infracontrol-packages-$$stamp.tar.gz && \
+            sha256sum /backups/infracontrol-packages-$$stamp.tar.gz > /backups/infracontrol-packages-$$stamp.tar.gz.sha256
+          find /backups -type f -name 'infracontrol-*.sql.gz' -mtime +30 -delete
+          find /backups -type f -name 'infracontrol-packages-*.tar.gz' -mtime +30 -delete
+          find /backups -type f -name '*.sha256' -mtime +30 -delete
+          find /backups -type f -name '*.tmp' -mtime +1 -delete
+          sleep 86400
+        done
+
+networks:
+  infra:
+    ipam:
+      config:
+        - subnet: "${DOCKER_SUBNET:-172.31.240.0/24}"
+          gateway: "${DOCKER_GATEWAY:-172.31.240.1}"
+
+volumes:
+  postgres_data: {}
+  server_backups: {}
+  package_storage: {}
