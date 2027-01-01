@@ -91,6 +91,8 @@ jobs:
           # Compose may emit a bare 64-digit image ID; use an explicit sha256 reference and a local-only tag.
           docker image tag "sha256:${image#sha256:}" infracontrol-ci-web:scan
           docker save -o "$RUNNER_TEMP/infra-web.tar" infracontrol-ci-web:scan
+          # Only compiled public web assets/config are exported. The scanner runs without root privileges.
+          chmod 0444 "$RUNNER_TEMP/infra-web.tar"
           # Read only the released web image archive; no host Docker socket or credentials.
           docker run --rm --cap-drop=ALL --security-opt=no-new-privileges \
             -v "$RUNNER_TEMP/infra-web.tar:/scan/web.tar:ro" \
