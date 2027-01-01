@@ -82,6 +82,7 @@ jobs:
           version="$(docker compose exec -T web nginx -v 2>&1)"
           echo "$version"
           [[ "$version" == *"nginx/1.30.9"* ]]
+          docker compose exec -T web apk info -v busybox busybox-binsh ssl_client zlib
       - name: Scan built web runtime image (Trivy)
         shell: bash
         run: |

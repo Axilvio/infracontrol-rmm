@@ -23,3 +23,4 @@ Use private GitHub vulnerability reporting if the maintainer enables it. Until t
 Use .NET 10.0.16 or later supported security patches; see the [Microsoft advisory](https://github.com/dotnet/runtime/security/advisories/GHSA-jhxf-6qff-p2jg). The dependency audit of this release candidate is a point-in-time check only. Always re-run dependency auditing before deployment.
 
 For rc.2, the official nginx runtime is pinned to stable 1.30.9-alpine; [upstream advisories](https://nginx.org/en/security_advisories.html). CI additionally examines the built web image using pinned Trivy and gates fixable HIGH/CRITICAL findings. The scan is not a comprehensive assessment of the entire stack.
+The first web-image scan blocked known Alpine busybox-family vulnerabilities; patched package minimum versions are set in the web Dockerfile and revalidated by CI. See [Alpine Security Tracker](https://security.alpinelinux.org/srcpkg/busybox).
