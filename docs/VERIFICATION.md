@@ -4,6 +4,13 @@
 
 Date: 2027-01-01. Source provenance: supplied 0.5.9 archive, SHA-256 `7d9cb2593831156a1cec759b6917cf5501880ba18c308bb3015f7ea4e0c25366`. Its 119 manifest entries were verified. The original archive remained unchanged. Changes were made in a separate private copy.
 
+## rc.2 security maintenance verification
+
+The public rc.1 GitHub Actions run [#53202925208](https://github.com/Axilvio/infracontrol-rmm/actions/runs/53202925208) passed all three jobs. Its disposable Compose job built, started and removed PostgreSQL, API, backup and web services, and passed 52 HTTP assertions, 54 bilingual browser checks and the administrator race. The preceding local measurements below are historical rc.1 evidence.
+
+For rc.2 the nginx image is pinned to official stable 1.30.9-alpine OCI index `sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce`, checked against the public Docker registry digest and bytes. Upstream [security advisories](https://nginx.org/en/security_advisories.html) list relevant affected versions and fixes, including CVE-2026-137663. Not all features are enabled by our config; no exploit reproduction is claimed. The CI verifies the built web runtime with Trivy 0.77.0, reports all severities, and fails fixable HIGH/CRITICAL. Scan scope excludes other image layers, native services, production networks and independent penetration testing. The actual rc.2 CI outcome is linked separately by its release notes; do not infer a future result from this file.
+
+
 ## Observed results
 | Check | Result | Scope |
 |---|---|---|

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Exercise the actual API on an isolated local test database. No real nodes or commands."""
 import datetime,ipaddress,json,os,secrets,sys,time,urllib.error,urllib.parse,urllib.request
+from pathlib import Path
+release_version=(Path(__file__).resolve().parents[1]/"VERSION").read_text(encoding="utf-8").strip()
 base=os.environ.get("SMOKE_BASE_URL","http://127.0.0.1:5080").rstrip("/")
 parsed=urllib.parse.urlsplit(base)
 try:
@@ -38,7 +40,7 @@ for i in range(60):
     except Exception:time.sleep(1)
 else:raise SystemExit("API not ready in 60s")
 live,_=request("/health/live")
-check("release version",live["version"]=="0.6.0-rc.1")
+check("release version",live["version"]==release_version)
 request("/health/ready")
 request("/api/dashboard",status=401)
 request("/api/auth/login","POST",{"username":username,"password":"invalid"},status=401)
@@ -69,7 +71,7 @@ request("/api/automations","POST",dict(rule,triggerKind="MetricThreshold",trigge
 request("/api/automations/"+rule_id,"PUT",rule,admin)
 request("/api/automations/"+rule_id,"DELETE",token=admin,status=204)
 # Fake node enrollment, loopback HTTP against test API only. No agent executable, scanner or dispatch runs.
-agent_request={"enrollmentToken":"invalid","machineName":"QA-NODE","displayName":"QA-NODE","macAddress":"02:00:00:00:00:01","ipAddress":"192.0.2.10","version":"0.6.0-rc.1","siteCode":"main"}
+agent_request={"enrollmentToken":"invalid","machineName":"QA-NODE","displayName":"QA-NODE","macAddress":"02:00:00:00:00:01","ipAddress":"192.0.2.10","version":release_version,"siteCode":"main"}
 request("/api/agent/enroll","POST",agent_request,status=401)
 agent_request["enrollmentToken"]=agent_enrollment
 agent,_=request("/api/agent/enroll","POST",agent_request)
@@ -88,7 +90,7 @@ request("/api/devices/"+did+"/commands","POST",{"type":"InstallPackage","argumen
 # Queue a benign ping-like inventory request, then cancel before dispatch. No real agent polls.
 command,_=request("/api/devices/"+did+"/commands","POST",{"type":"ForceInventory","arguments":{}},engineer,status=202)
 request("/api/commands/"+command["id"]+"/cancel","POST",{},engineer,status=204)
-relay_bad={"enrollmentToken":agent_enrollment,"name":"QA-RELAY","siteCode":"main","version":"0.6.0-rc.1","capabilities":["platform:linux-x64"]}
+relay_bad={"enrollmentToken":agent_enrollment,"name":"QA-RELAY","siteCode":"main","version":release_version,"capabilities":["platform:linux-x64"]}
 request("/api/relay/enroll","POST",relay_bad,status=401)
 relay,_=request("/api/relay/enroll","POST",dict(relay_bad,enrollmentToken=relay_enrollment))
 rid=relay["relayId"]

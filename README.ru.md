@@ -6,7 +6,7 @@
 
 Windows · Office Relay · Метрики Linux · SNMP · Инвентаризация · Оповещения · Автоматизация
 
-`v0.6.0-rc.1` · **Кандидат в релиз; без сертификации промышленной эксплуатации**
+`v0.6.0-rc.2` · **Кандидат в релиз; без сертификации промышленной эксплуатации**
 
 [English](README.md) · [Установка](docs/DEPLOYMENT.ru.md) · [Архитектура](docs/ARCHITECTURE.ru.md) · [API](docs/API_REFERENCE.ru.md) · [Безопасность](SECURITY.ru.md) · [Вклад в проект](CONTRIBUTING.ru.md) · [Вся документация](docs/INDEX.ru.md)
 
