@@ -21,3 +21,6 @@ InfraControl — платформа удалённого администрир�
 
 ## Базовые требования релиза
 Используйте .NET 10.0.16 или более поздние поддерживаемые исправления; см. [уведомление Microsoft](https://github.com/dotnet/runtime/security/advisories/GHSA-jhxf-6qff-p2jg). Аудит зависимостей кандидата отражает конкретный момент времени; повторите его до установки.
+
+Для rc.2 официальный nginx закреплён на стабильном 1.30.9-alpine; [бюллетени upstream](https://nginx.org/en/security_advisories.html). CI дополнительно проверяет собранный web-образ закреплённым Trivy и блокирует исправляемые HIGH/CRITICAL. Проверка не охватывает весь стек и не заменяет независимую оценку.
+Первая проверка web-образа заблокировала известные уязвимости семейства busybox Alpine; минимальные исправленные версии указаны в Dockerfile и повторно проверяются CI. См. [Alpine Security Tracker](https://security.alpinelinux.org/srcpkg/busybox).

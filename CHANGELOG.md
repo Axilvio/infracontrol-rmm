@@ -2,6 +2,14 @@
 
 # Changelog
 
+## 0.6.0-rc.2 — 2027-01-02 (security maintenance candidate)
+
+- Update the official nginx web runtime from the old 1.29 Alpine line to stable **1.30.9-alpine**, pinned to a verified multi-platform image digest. See [upstream advisories](https://nginx.org/en/security_advisories.html); the old version lies within published affected version ranges. Exact feature-specific exploitability in the prior InfraControl configuration is not asserted.
+- Upgrade only the flagged Alpine 3.24 runtime packages to patched minima: busybox, busybox-binsh and ssl_client at 1.37.0-r35+, zlib at 1.4-r0+. The real initial Trivy run detected three distinct fixable HIGH CVEs in the busybox package family, so the gate prevented merging until these were addressed.
+- Add a vulnerability scan of the built web runtime image using the pinned official Trivy 0.77.0 image. Report all severities and gate fixable HIGH/CRITICAL findings; no Docker socket or production credentials are passed into the scanner.
+- Update version metadata and derive the test fixture release version from VERSION. No monitoring, authorization, command, UI or schema functional changes from rc.1.
+- Preserve rc.1 source-only tag and previous verification evidence. Check the actual rc.2 GitHub Actions run linked from the release for current test results.
+
 ## 0.6.0-rc.1 — 2027-01-01 (release candidate)
 Based on the supplied 0.5.9 source. A prerelease candidate; not a production certification.
 

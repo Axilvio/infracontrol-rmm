@@ -75,6 +75,31 @@ jobs:
           python3 scripts/smoke-api.py
           SMOKE_DISPOSABLE_DB=yes SMOKE_ADMIN_PASSWORD="$ADMIN_PASSWORD" SMOKE_WEB_URL=http://127.0.0.1:8080 npm --prefix src/Web run test:i18n
           SMOKE_DISPOSABLE_DB=yes SMOKE_ADMIN_PASSWORD="$ADMIN_PASSWORD" python3 scripts/smoke-admin-race.py
+      - name: Verify pinned nginx runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(docker compose exec -T web nginx -v 2>&1)"
+          echo "$version"
+          [[ "$version" == *"nginx/1.30.9"* ]]
+          docker compose exec -T web apk info -v busybox busybox-binsh ssl_client zlib
+      - name: Scan built web runtime image (Trivy)
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$(docker compose images -q web)"
+          [[ "$image" =~ ^(sha256:)?[0-9a-f]{12,64}$ ]]
+          # Compose may emit a bare 64-digit image ID; use an explicit sha256 reference and a local-only tag.
+          docker image tag "sha256:${image#sha256:}" infracontrol-ci-web:scan
+          docker save -o "$RUNNER_TEMP/infra-web.tar" infracontrol-ci-web:scan
+          # Only compiled public web assets/config are exported. The scanner runs without root privileges.
+          chmod 0444 "$RUNNER_TEMP/infra-web.tar"
+          # Read only the released web image archive; no host Docker socket or credentials.
+          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges \
+            -v "$RUNNER_TEMP/infra-web.tar:/scan/web.tar:ro" \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /scan/web.tar --scanners vuln --format json --exit-code 0 --no-progress > "$RUNNER_TEMP/infra-web-scan.json"
+          python3 scripts/check-web-image-scan.py "$RUNNER_TEMP/infra-web-scan.json"
       - name: Remove disposable CI services
         if: always()
         run: docker compose down -v

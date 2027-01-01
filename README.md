@@ -6,7 +6,7 @@
 
 Windows endpoints · Office Relay · Linux metrics · SNMP · Inventory · Alerts · Automation
 
-`v0.6.0-rc.1` · **Release candidate; not yet production-certified**
+`v0.6.0-rc.2` · **Release candidate; not yet production-certified**
 
 [Русская версия](README.ru.md) · [Installation](docs/DEPLOYMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API_REFERENCE.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [All documentation](docs/INDEX.md)
 
